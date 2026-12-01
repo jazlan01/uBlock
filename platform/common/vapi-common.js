@@ -228,7 +228,8 @@ vAPI.download = function(details) {
 
 /******************************************************************************/
 
-vAPI.getURL = browser.runtime.getURL;
+// Safari: `runtime.getURL` must be called with `runtime` as `this`
+vAPI.getURL = browser.runtime.getURL.bind(browser.runtime);
 
 /******************************************************************************/
 
