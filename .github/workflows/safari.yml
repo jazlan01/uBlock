@@ -1,0 +1,93 @@
+name: Safari port
+
+on:
+  push:
+    branches:
+      - 'claude/**'
+      - 'safari/**'
+    paths:
+      - 'platform/safari/**'
+      - 'platform/common/**'
+      - 'src/**'
+      - 'tools/make-safari.sh'
+      - 'Makefile'
+      - '.github/workflows/safari.yml'
+  pull_request:
+    paths:
+      - 'platform/safari/**'
+      - 'tools/make-safari.sh'
+      - '.github/workflows/safari.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: Test and build web extension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dev dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint Safari platform code
+        run: npx eslint platform/safari
+      - name: Unit tests (DNR -> WebKit translator)
+        run: make safari-test
+      - name: Clone uAssets
+        run: tools/pull-assets.sh
+      - name: Build web extension
+        run: make safari
+      - name: Validate against current filter lists
+        run: |
+          mkdir -p "$RUNNER_TEMP/lists"
+          for f in filters privacy badware quick-fixes unbreak; do
+            curl -fsSL "https://ublockorigin.github.io/uAssets/filters/$f.min.txt" -o "$RUNNER_TEMP/lists/$f.txt"
+          done
+          curl -fsSL https://easylist.to/easylist/easylist.txt -o "$RUNNER_TEMP/lists/easylist.txt"
+          curl -fsSL https://easylist.to/easylist/easyprivacy.txt -o "$RUNNER_TEMP/lists/easyprivacy.txt"
+          UBO_SAFARI_LISTS_DIR="$RUNNER_TEMP/lists" node --test platform/safari/tests/*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uBlock0.safari
+          path: dist/build/uBlock0.safari
+          if-no-files-found: error
+
+  app:
+    name: Build macOS app (unsigned)
+    needs: extension
+    runs-on: macos-15
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: uBlock0.safari
+          path: dist/build/uBlock0.safari
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: platform/safari/xcode
+        env:
+          UBO_BUNDLE_ID_PREFIX: com.example.ubo-safari
+          UBO_DEVELOPMENT_TEAM: ''
+        run: |
+          UBO_SAFARI_VERSION="$(cat ../../../dist/build/uBlock0.safari/safari-version.txt)" xcodegen generate
+      - name: Build
+        working-directory: platform/safari/xcode
+        run: |
+          xcodebuild \
+            -project uBlockOriginSafari.xcodeproj \
+            -target uBlockOrigin \
+            -configuration Release \
+            -sdk macosx \
+            CODE_SIGNING_ALLOWED=NO \
+            build

@@ -1,0 +1,143 @@
+# XcodeGen project: https://github.com/yonaskolb/XcodeGen
+#
+# Generate with `make safari-xcode` (macOS, requires `brew install xcodegen`).
+#
+# Environment variables read at generation time:
+#   UBO_BUNDLE_ID_PREFIX   reverse-DNS prefix you own (default: com.example.ubo-safari)
+#   UBO_DEVELOPMENT_TEAM   Apple developer team id (empty: sign locally / unsigned)
+#   UBO_SAFARI_VERSION     marketing version, written by tools/make-safari.sh
+
+name: uBlockOriginSafari
+
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    UBO_BUNDLE_ID_PREFIX: ${UBO_BUNDLE_ID_PREFIX}
+    UBO_APP_GROUP: $(TeamIdentifierPrefix)$(UBO_BUNDLE_ID_PREFIX)
+    DEVELOPMENT_TEAM: ${UBO_DEVELOPMENT_TEAM}
+    MARKETING_VERSION: ${UBO_SAFARI_VERSION}
+    CURRENT_PROJECT_VERSION: ${UBO_SAFARI_VERSION}
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    SWIFT_VERSION: "5.0"
+    SWIFT_OPTIMIZATION_LEVEL: -O
+    DEAD_CODE_STRIPPING: YES
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+
+targetTemplates:
+  # One content blocker per shard. The count must match UBOConfig.shardCount
+  # (Shared/BlockerStore.swift) and DEFAULT_SHARD_COUNT
+  # (platform/safari/webkit-blocker.js).
+  NetworkBlocker:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Shared
+      - path: ContentBlocker
+    settings:
+      base:
+        PRODUCT_NAME: uBOBlocker${index}
+        PRODUCT_BUNDLE_IDENTIFIER: $(UBO_BUNDLE_ID_PREFIX).blocker${index}
+    info:
+      path: Generated/Blocker${index}-Info.plist
+      properties:
+        CFBundleDisplayName: uBlock Origin Network ${display}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UBOShardIndex: "${index}"
+        UBOBundlePrefix: $(UBO_BUNDLE_ID_PREFIX)
+        UBOAppGroup: $(UBO_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.content-blocker
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentBlockerRequestHandler
+    entitlements:
+      path: Generated/Blocker${index}.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - $(UBO_APP_GROUP)
+
+targets:
+  uBOBlocker0:
+    templates: [ NetworkBlocker ]
+    templateAttributes: { index: "0", display: "1" }
+  uBOBlocker1:
+    templates: [ NetworkBlocker ]
+    templateAttributes: { index: "1", display: "2" }
+  uBOBlocker2:
+    templates: [ NetworkBlocker ]
+    templateAttributes: { index: "2", display: "3" }
+  uBOBlocker3:
+    templates: [ NetworkBlocker ]
+    templateAttributes: { index: "3", display: "4" }
+
+  uBOWebExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Shared
+      - path: WebExtension
+    settings:
+      base:
+        PRODUCT_NAME: uBOWebExtension
+        PRODUCT_BUNDLE_IDENTIFIER: $(UBO_BUNDLE_ID_PREFIX).extension
+        # The build phase below reads the extension built by `make safari`
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postCompileScripts:
+      - name: Copy uBlock Origin web extension
+        script: bash "$PROJECT_DIR/scripts/copy-web-extension.sh"
+        basedOnDependencyAnalysis: false
+    info:
+      path: Generated/WebExtension-Info.plist
+      properties:
+        CFBundleDisplayName: uBlock Origin
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UBOBundlePrefix: $(UBO_BUNDLE_ID_PREFIX)
+        UBOAppGroup: $(UBO_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
+    entitlements:
+      path: Generated/WebExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - $(UBO_APP_GROUP)
+
+  uBlockOrigin:
+    type: application
+    platform: macOS
+    sources:
+      - path: Shared
+      - path: App
+    settings:
+      base:
+        PRODUCT_NAME: uBlock Origin
+        PRODUCT_BUNDLE_IDENTIFIER: $(UBO_BUNDLE_ID_PREFIX)
+    info:
+      path: Generated/App-Info.plist
+      properties:
+        CFBundleDisplayName: uBlock Origin
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        UBOBundlePrefix: $(UBO_BUNDLE_ID_PREFIX)
+        UBOAppGroup: $(UBO_APP_GROUP)
+    entitlements:
+      path: Generated/App.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - $(UBO_APP_GROUP)
+    dependencies:
+      - target: uBOWebExtension
+      - target: uBOBlocker0
+      - target: uBOBlocker1
+      - target: uBOBlocker2
+      - target: uBOBlocker3

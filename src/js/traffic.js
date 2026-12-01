@@ -1347,6 +1347,9 @@ const webRequest = {
         vAPI.net.setBeforeRequestListener(onBeforeRequest, {
             discard: details.discard,
         });
+        // Safari: network blocking is done natively by WebKit content
+        // blockers, observing every request would only add overhead.
+        if ( vAPI.net.nativeBlocking === true ) { return; }
         vAPI.net.addListener('onHeadersReceived', onHeadersReceived, {
             urls: [ 'http://*/*', 'https://*/*' ]
         }, [ 'blocking', 'responseHeaders' ]);

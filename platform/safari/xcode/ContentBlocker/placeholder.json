@@ -1,0 +1,6 @@
+[
+  {
+    "trigger": { "url-filter": "^ubo-placeholder:" },
+    "action": { "type": "block" }
+  }
+]

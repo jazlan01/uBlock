@@ -38,7 +38,8 @@ vAPI.Net = class {
     constructor() {
         this.validTypes = new Set();
         {
-            const wrrt = browser.webRequest.ResourceType;
+            // Safari: `webRequest` may be unavailable
+            const wrrt = browser.webRequest?.ResourceType ?? {};
             for ( const typeKey in wrrt ) {
                 if ( Object.hasOwn(wrrt, typeKey) ) {
                     this.validTypes.add(wrrt[typeKey]);

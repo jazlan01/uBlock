@@ -2,6 +2,7 @@
 run_options := $(filter-out $@,$(MAKECMDGOALS))
 
 .PHONY: all clean cleanassets test lint chromium opera firefox npm dig \
+	safari safari-xcode safari-test \
 	mv3-chromium mv3-firefox mv3-edge mv3-safari ubol-codemirror \
 	compare maxcost medcost mincost modifiers record wasm \
 	publish-chromium publish-edge publish-firefox \
@@ -40,6 +41,28 @@ dist/build/uBlock0.firefox: tools/make-firefox.sh $(sources) $(platform) $(asset
 
 # Build the extension for Firefox.
 firefox: dist/build/uBlock0.firefox
+
+dist/build/uBlock0.safari: tools/make-safari.sh $(sources) $(platform) $(assets)
+	tools/make-safari.sh
+
+# Build the full uBO web extension for Safari (native content blocking).
+safari: dist/build/uBlock0.safari
+
+# Generate the Xcode project hosting the extension (macOS + XcodeGen).
+# Set UBO_BUNDLE_ID_PREFIX to a reverse-DNS prefix you own, and
+# UBO_DEVELOPMENT_TEAM to your Apple team id for signed builds.
+UBO_BUNDLE_ID_PREFIX ?= com.example.ubo-safari
+UBO_DEVELOPMENT_TEAM ?=
+safari-xcode: safari
+	cd platform/safari/xcode && \
+		UBO_BUNDLE_ID_PREFIX="$(UBO_BUNDLE_ID_PREFIX)" \
+		UBO_DEVELOPMENT_TEAM="$(UBO_DEVELOPMENT_TEAM)" \
+		UBO_SAFARI_VERSION="$(shell cat dist/build/uBlock0.safari/safari-version.txt 2>/dev/null)" \
+		xcodegen generate
+
+# Unit tests for the DNR -> WebKit content-blocker translator.
+safari-test:
+	node --test platform/safari/tests/*.test.mjs
 
 dist/build/uBlock0.npm: tools/make-nodejs.sh $(sources) $(platform) $(assets)
 	tools/make-npm.sh

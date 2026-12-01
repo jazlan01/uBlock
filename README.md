@@ -1,3 +1,16 @@
+> [!CAUTION]
+> **This project has no human supervision.**
+>
+> This repository is a fork of uBlock Origin that is developed by an AI agent without human
+> supervision. Changes made in this fork, including the Safari port in
+> [`platform/safari`](platform/safari/README.md), are not reviewed or tested by a human before they
+> are committed. Use it at your own risk.
+>
+> This fork is not affiliated with or endorsed by the uBlock Origin project or its maintainers.
+> For the official, human-maintained uBlock Origin, see
+> [gorhill/uBlock](https://github.com/gorhill/uBlock). Do not report issues found in this fork to
+> the upstream project.
+
 [![Badge Commits]][Commit Rate]
 [![Badge Issues]][Issues]
 [![Badge Localization]][Crowdin]
@@ -23,6 +36,7 @@ uBlock Origin (uBO)
 | <img src="https://github.com/user-attachments/assets/938f080c-fe64-4e48-8b89-4bfceabb56e6" alt="Get uBlock Origin for Opera"> | <a href="https://addons.opera.com/extensions/details/ublock/">Opera Add-ons</a> |
 | <img src="https://github.com/user-attachments/assets/5463ef88-873b-4516-8514-5277664cfde7" alt="Get uBlock Origin for Chromium"> | Removed | <a href="https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline#aug_31st_2026_all_remaining_manifest_v2_extensions_removed_from_the_chrome_web_store">"Manifest V2 support timeline"</a>: "Aug 31st 2026: All remaining Manifest V2 extensions removed from the Chrome Web Store"<br><a href="https://github.com/uBlockOrigin/uBlock-issues/wiki/About-Google-Chrome's-%22This-extension-may-soon-no-longer-be-supported%22">About Google Chrome's "This extension may soon no longer be supported"</a> |
 | <img src="https://github.com/user-attachments/assets/2e9037c4-836d-44c1-a716-ba96e89daaff" alt="Get uBlock Origin for Thunderbird"> | <a href="https://addons.thunderbird.net/thunderbird/addon/ublock-origin/">Thunderbird Add-ons</a> | [No longer updated and stuck at 1.49.2.](https://github.com/uBlockOrigin/uBlock-issues/issues/2928) Later versions require "GitHub - Releases". |
+| Safari (macOS) | Build from source: [`platform/safari`](platform/safari/README.md) | **Experimental, unsupervised AI-written port, not yet tested in Safari.** Full uBO, with network blocking compiled to Safari's native content blockers. Filter lists update automatically. |
 | <img src="https://upload.wikimedia.org/wikipedia/commons/c/c2/GitHub_Invertocat_Logo.svg" height="50" alt="Get uBlock Origin through GitHub"> | <a href="https://github.com/gorhill/uBlock/releases">GitHub - Releases</a> | Stable and development versions on Firefox, Chromium MV2, and Thunderbird. Must be placed manually into web browsers; the Chromium and Thunderbird versions usually won't auto-update.
 
 <h3> Related: 
@@ -102,6 +116,22 @@ Chrome Web Store: Removed on 2026-08-31
 [Opera Add-ons][Opera]
 
 uBO should be compatible with any Chromium-based browser.
+
+#### Safari (macOS, experimental)
+
+> [!WARNING]
+> This port was written by an AI agent with no human supervision, and has not yet been tested
+> in Safari.
+
+Full uBlock Origin, not uBO Lite. uBO's filter lists are compiled into Safari's native
+content-blocker format, so Safari's own engine blocks network requests with no extension
+code in the request path. Filter lists keep updating automatically through uBO's own updater,
+and every update is recompiled for Safari. Cosmetic filtering, scriptlets, the element picker,
+the dashboard and the popup panel work as on other browsers.
+
+There is no store listing. Build from source as described in
+[`platform/safari/README.md`](platform/safari/README.md), which also lists the
+limitations that come from Safari's APIs.
 
 #### Thunderbird
 
