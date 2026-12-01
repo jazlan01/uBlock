@@ -34,6 +34,27 @@ if (
 
 /******************************************************************************/
 
+// Safari: no requestIdleCallback. Approximate it with a macrotask: the
+// callback still runs off the current call stack, which is what uBO relies
+// on.
+
+if ( typeof self.requestIdleCallback !== 'function' ) {
+    self.requestIdleCallback = function(callback) {
+        return self.setTimeout(( ) => {
+            const t0 = Date.now();
+            callback({
+                didTimeout: false,
+                timeRemaining: ( ) => Math.max(0, 50 - (Date.now() - t0)),
+            });
+        }, 1);
+    };
+    self.cancelIdleCallback = function(id) {
+        self.clearTimeout(id);
+    };
+}
+
+/******************************************************************************/
+
 // https://bugzilla.mozilla.org/show_bug.cgi?id=1408996#c9
 var vAPI = self.vAPI; // jshint ignore:line
 

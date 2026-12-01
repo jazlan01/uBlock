@@ -21,6 +21,14 @@ mkdir -p $DES
 echo "*** uBlock0.safari: Copying common files"
 bash ./tools/copy-common-files.sh $DES
 
+# assets.json lists `serverlist.txt` first, then `serverlist`, as local
+# copies of Peter Lowe's list. Other browsers fail the first one silently;
+# Safari reports it as an extension error. Ship both names.
+SERVERLIST="$DES/assets/thirdparties/pgl.yoyo.org/as/serverlist"
+if [ -f "$SERVERLIST" ] && [ ! -f "$SERVERLIST.txt" ]; then
+    cp "$SERVERLIST" "$SERVERLIST.txt"
+fi
+
 echo "*** uBlock0.safari: Copying safari-specific files"
 cp platform/safari/manifest.json $DES/
 cp platform/safari/*.js          $DES/js/
